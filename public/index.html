@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GrowEasy Lead Agent</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 520px;
+      padding: 16px;
+    }
+
+    h1 { font-size: 1.6rem; margin-bottom: 4px; color: #a78bfa; }
+    p.sub { font-size: 0.85rem; color: #94a3b8; margin-bottom: 24px; }
+
+    .card {
+      background: #1e2130;
+      border: 1px solid #2d3748;
+      border-radius: 12px;
+      padding: 24px;
+    }
+
+    .field { margin-bottom: 16px; }
+    label { display: block; font-size: 0.8rem; color: #94a3b8; margin-bottom: 6px; }
+
+    input, select {
+      width: 100%;
+      padding: 10px 14px;
+      background: #2d3748;
+      border: 1px solid #4a5568;
+      border-radius: 8px;
+      color: #e2e8f0;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: #7c3aed; }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      background: #7c3aed;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    button:hover { background: #6d28d9; }
+    button:disabled { background: #4a5568; cursor: not-allowed; }
+
+    .chat-box {
+      display: none;
+      flex-direction: column;
+      height: 80vh;
+    }
+
+    .chat-header {
+      background: #1e2130;
+      border: 1px solid #2d3748;
+      border-radius: 12px 12px 0 0;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .avatar {
+      width: 36px; height: 36px;
+      background: #7c3aed;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; font-weight: 700;
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      background: #0f1117;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .msg {
+      max-width: 80%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+    .msg-agent { background: #1e2130; align-self: flex-start; border-radius: 4px 12px 12px 12px; }
+    .msg-user  { background: #7c3aed; align-self: flex-end;   border-radius: 12px 4px 12px 12px; }
+
+    .typing {
+      display: none;
+      color: #94a3b8;
+      font-size: 0.8rem;
+      padding: 4px 8px;
+      font-style: italic;
+    }
+
+    .result-card {
+      display: none;
+      background: #1e2130;
+      border: 1px solid #2d3748;
+      border-radius: 8px;
+      padding: 14px;
+      margin: 8px 0;
+      font-size: 0.85rem;
+    }
+    .status-hot    { color: #fc8181; font-weight: 700; }
+    .status-cold   { color: #63b3ed; font-weight: 700; }
+    .status-invalid{ color: #fbb040; font-weight: 700; }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      padding: 12px;
+      background: #1e2130;
+      border: 1px solid #2d3748;
+      border-radius: 0 0 12px 12px;
+    }
+    .input-row input { flex: 1; }
+    .input-row button { width: auto; padding: 10px 20px; }
+
+    .error { color: #fc8181; font-size: 0.82rem; margin-top: 8px; }
+
+    .leads-panel { display: none; }
+    .lead-item {
+      background: #1e2130;
+      border: 1px solid #2d3748;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab {
+      flex: 1;
+      padding: 8px;
+      background: #1e2130;
+      border: 1px solid #2d3748;
+      border-radius: 8px;
+      color: #94a3b8;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .tab.active { border-color: #7c3aed; color: #a78bfa; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <div class="tabs">
+    <button class="tab active" id="tab-chat" onclick="showTab('chat')">New Chat</button>
+    <button class="tab" id="tab-leads" onclick="showTab('leads')">Leads</button>
+  </div>
+
+  <div id="chat-section">
+    <div id="form-view" class="card">
+      <h1>GrowEasy Lead Agent</h1>
+      <p class="sub">Enter lead details to start a qualification conversation</p>
+
+      <div class="field">
+        <label>Full Name *</label>
+        <input type="text" id="inp-name" placeholder="e.g. Rohit Sharma">
+      </div>
+      <div class="field">
+        <label>Phone *</label>
+        <input type="tel" id="inp-phone" placeholder="e.g. 9876543210">
+      </div>
+      <div class="field">
+        <label>Source</label>
+        <select id="inp-source">
+          <option value="Website">Website Inquiry</option>
+          <option value="Facebook Ad">Facebook Ad</option>
+          <option value="Google Ad">Google Ad</option>
+          <option value="Referral">Referral</option>
+          <option value="Walk-in">Walk-in</option>
+        </select>
+      </div>
+
+      <button id="start-btn" onclick="startChat()">Start Conversation</button>
+      <div class="error" id="form-error"></div>
+    </div>
+
+    <div id="chat-view" class="chat-box">
+      <div class="chat-header">
+        <div class="avatar">AI</div>
+        <div>
+          <strong>Aria</strong> — GrowEasy Lead Agent
+          <div style="font-size:0.75rem; color:#94a3b8;" id="lead-label"></div>
+        </div>
+        <button onclick="resetChat()" style="width:auto;padding:6px 12px;margin-left:auto;font-size:0.8rem;background:#2d3748;">Reset</button>
+      </div>
+
+      <div class="messages" id="messages"></div>
+      <div class="typing" id="typing">Aria is typing...</div>
+      <div class="result-card" id="result-card"></div>
+
+      <div class="input-row">
+        <input type="text" id="msg-input" placeholder="Type a message... (Enter to send)" onkeydown="if(event.key==='Enter') sendMessage()">
+        <button onclick="sendMessage()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="leads-section" class="leads-panel card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <h1 style="font-size:1.2rem;">Classified Leads</h1>
+      <button onclick="loadLeads()" style="width:auto;padding:6px 14px;font-size:0.8rem;">Refresh</button>
+    </div>
+    <div id="leads-list"><p style="color:#94a3b8;">No leads yet. Start conversations to see results here.</p></div>
+  </div>
+
+</div>
+
+<script>
+let currentSessionId = null;
+let isWaiting = false;
+
+function showTab(tab) {
+  const chatSection  = document.getElementById('chat-section');
+  const leadsSection = document.getElementById('leads-section');
+  const tabChat  = document.getElementById('tab-chat');
+  const tabLeads = document.getElementById('tab-leads');
+
+  if (tab === 'chat') {
+    chatSection.style.display = 'block';
+    leadsSection.style.display = 'none';
+    tabChat.classList.add('active');
+    tabLeads.classList.remove('active');
+  } else {
+    chatSection.style.display = 'none';
+    leadsSection.style.display = 'block';
+    tabChat.classList.remove('active');
+    tabLeads.classList.add('active');
+    loadLeads();
+  }
+}
+
+async function startChat() {
+  const name   = document.getElementById('inp-name').value.trim();
+  const phone  = document.getElementById('inp-phone').value.trim();
+  const source = document.getElementById('inp-source').value;
+  const errorEl = document.getElementById('form-error');
+  errorEl.textContent = '';
+
+  if (!name || !phone) {
+    errorEl.textContent = 'Please enter name and phone.';
+    return;
+  }
+
+  const btn = document.getElementById('start-btn');
+  btn.disabled = true;
+  btn.textContent = 'Connecting...';
+
+  try {
+    const response = await fetch('/api/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, phone, source })
+    });
+
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Server error');
+
+    currentSessionId = data.sessionId;
+
+    document.getElementById('form-view').style.display = 'none';
+    document.getElementById('chat-view').style.display = 'flex';
+    document.getElementById('lead-label').textContent = `${name} · ${phone}`;
+    document.getElementById('messages').innerHTML = '';
+
+    addMessage('agent', data.message);
+  } catch (error) {
+    errorEl.textContent = 'Error: ' + error.message;
+    btn.disabled = false;
+    btn.textContent = 'Start AI Conversation →';
+  }
+}
+
+async function sendMessage() {
+  const input = document.getElementById('msg-input');
+  const text = input.value.trim();
+
+  if (!text || isWaiting || !currentSessionId) return;
+
+  input.value = '';
+  addMessage('user', text);
+
+  isWaiting = true;
+  document.getElementById('typing').style.display = 'block';
+
+  try {
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId: currentSessionId, message: text })
+    });
+
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Server error');
+
+    addMessage('agent', data.reply);
+
+    if (data.classification) {
+      showClassification(data.classification);
+    }
+  } catch (error) {
+    addMessage('agent', 'Error: ' + error.message);
+  } finally {
+    isWaiting = false;
+    document.getElementById('typing').style.display = 'none';
+  }
+}
+
+function addMessage(sender, text) {
+  const container = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg ' + (sender === 'agent' ? 'msg-agent' : 'msg-user');
+  div.textContent = text;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function showClassification(c) {
+  const card = document.getElementById('result-card');
+  const statusClass = { Hot: 'status-hot', Cold: 'status-cold', Invalid: 'status-invalid' }[c.status] || '';
+  const emoji = { Hot: '🔥', Cold: '🧊', Invalid: '🚫' }[c.status] || '❓';
+
+  card.innerHTML = `
+    <p style="font-size:0.7rem;text-transform:uppercase;letter-spacing:.06em;color:#94a3b8;margin-bottom:8px;">
+      Lead Classification
+    </p>
+    <p class="${statusClass}" style="font-size:1.1rem;margin-bottom:6px;">
+      ${emoji} ${c.status} · ${c.score}/100
+    </p>
+    <p style="font-size:0.82rem;color:#cbd5e0;margin-bottom:8px;">"${c.reason}"</p>
+    <div style="font-size:0.8rem;color:#94a3b8;">
+      ${c.location ? `📍 ${c.location}` : ''}
+      ${c.budget   ? ` · 💰 ${c.budget}`   : ''}
+      ${c.timeline ? ` · ⏱ ${c.timeline}` : ''}
+    </div>
+  `;
+  card.style.display = 'block';
+  document.getElementById('msg-input').disabled = true;
+}
+
+function resetChat() {
+  currentSessionId = null;
+  isWaiting = false;
+  document.getElementById('chat-view').style.display = 'none';
+  document.getElementById('form-view').style.display = 'block';
+  document.getElementById('result-card').style.display = 'none';
+  document.getElementById('messages').innerHTML = '';
+  document.getElementById('msg-input').disabled = false;
+  document.getElementById('form-error').textContent = '';
+  document.getElementById('inp-name').value = '';
+  document.getElementById('inp-phone').value = '';
+  document.getElementById('start-btn').disabled = false;
+  document.getElementById('start-btn').textContent = 'Start AI Conversation →';
+}
+
+async function loadLeads() {
+  const list = document.getElementById('leads-list');
+  list.textContent = 'Loading...';
+
+  try {
+    const response = await fetch('/api/leads');
+    const data = await response.json();
+
+    if (data.leads.length === 0) {
+      list.innerHTML = '<p style="color:#94a3b8;">No classified leads yet.</p>';
+      return;
+    }
+
+    list.innerHTML = data.leads.map(function(lead) {
+      const statusClass = { Hot: 'status-hot', Cold: 'status-cold', Invalid: 'status-invalid' }[lead.status] || '';
+      const emoji = { Hot: '🔥', Cold: '🧊', Invalid: '🚫' }[lead.status] || '❓';
+
+      return `
+        <div class="lead-item">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>${lead.name}</strong>
+            <span class="${statusClass}">${emoji} ${lead.status} · ${lead.score}/100</span>
+          </div>
+          <div style="font-size:0.8rem;color:#94a3b8;margin-top:4px;">
+            ${lead.phone} · ${lead.source}
+          </div>
+          <div style="font-size:0.8rem;color:#cbd5e0;margin-top:6px;font-style:italic;">
+            "${lead.reason}"
+          </div>
+          <div style="font-size:0.78rem;color:#94a3b8;margin-top:4px;">
+            ${lead.location ? `📍 ${lead.location}` : ''}
+            ${lead.budget   ? `· 💰 ${lead.budget}` : ''}
+            ${lead.timeline ? `· ⏱ ${lead.timeline}` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch (error) {
+    list.innerHTML = '<p style="color:#fc8181;">Failed to load leads: ' + error.message + '</p>';
+  }
+}
+</script>
+</body>
+</html>
